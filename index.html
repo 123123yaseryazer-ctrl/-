@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مقياس التشخصن</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: #121212;
+            color: #e0e0e0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .quiz-container {
+            background: #1e1e1e;
+            padding: 30px;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 450px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border: 1px solid #333;
+        }
+        input[type="text"] {
+            width: 85%;
+            padding: 12px;
+            margin: 20px 0;
+            border-radius: 8px;
+            border: 1px solid #444;
+            background: #252525;
+            color: #fff;
+            text-align: center;
+            font-size: 1rem;
+        }
+        .question { font-size: 1.2rem; margin-bottom: 25px; color: #fff; line-height: 1.5; font-weight: bold; }
+        .options button {
+            display: block;
+            width: 100%;
+            padding: 14px;
+            margin: 10px 0;
+            border: 1px solid #444;
+            border-radius: 10px;
+            background: #2a2a2a;
+            color: #ccc;
+            cursor: pointer;
+            transition: 0.2s;
+            text-align: right;
+            font-size: 1rem;
+        }
+        .options button:hover { background: #333; border-color: #00d2ff; color: #fff; }
+        .btn-main {
+            padding: 12px 40px;
+            background: #00d2ff;
+            border: none;
+            border-radius: 8px;
+            color: #000;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1.1rem;
+        }
+        .hidden { display: none; }
+        .score-val { font-size: 4rem; font-weight: 800; color: #00d2ff; margin: 10px 0; }
+        .progress { font-size: 0.8rem; color: #777; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <!-- واجهة البداية -->
+    <div id="name-screen">
+        <h2>مقياس التشخصن 🧐</h2>
+        <p>قبل ما نبدأ، شنو اسمك؟</p>
+        <input type="text" id="userName" placeholder="الاسم هنا...">
+        <br>
+        <button class="btn-main" onclick="startQuiz()">ابدأ الاختبار</button>
+    </div>
+
+    <!-- واجهة الأسئلة -->
+    <div id="quiz-box" class="hidden">
+        <div class="progress" id="progress">1 / 10</div>
+        <p id="question" class="question"></p>
+        <div class="options" id="options"></div>
+    </div>
+
+    <!-- واجهة النتيجة -->
+    <div id="result-box" class="hidden">
+        <h3 id="res-name"></h3>
+        <p>نسبة التشخصن عندك:</p>
+        <div class="score-val" id="res-score">0%</div>
+        <p id="res-cat" style="font-weight: bold; font-size: 1.3rem;"></p>
+        <p id="res-desc" style="color: #aaa; font-size: 0.95rem; margin-top: 10px; line-height: 1.4;"></p>
+        <button class="btn-main" onclick="location.reload()" style="margin-top: 25px;">إعادة الاختبار</button>
+    </div>
+</div>
+
+<script>
+    let uName = "";
+    let totalScore = 0;
+    let currentIdx = 0;
+
+    const data = [
+        { q: "صديقك نزل ستوري 'مقصودة' وأنت توك طالع من عنده..", o: [{t:"أصلاً ما أتابع ستوريات", s:0}, {t:"أفكر يمكن يقصدني وأضوج", s:5}, {t:"أعتبرها حركة منه وأسوي كتم للستوري", s:10}] },
+        { q: "دزيت مسج بكروب ومحد رد عليك، وراها نزلوا غير موضوع..", o: [{t:"عادي المسجات تضيع بالهوسة", s:0}, {t:"أحس كلامي ماله قيمة عندهم", s:5}, {t:"أمسح المسج وما أشارك بالنقاش الجديد", s:10}] },
+        { q: "واحد گلك 'شو صاير هيج؟' عن شكلك أو لبسك..", o: [{t:"أجاوبه بضحكة: الدنيا تغيرت", s:0}, {t:"أركز بكلامه وأبقى أفكر شنو قصده", s:5}, {t:"أرد عليه بكلمة توكفه عند حده", s:10}] },
+        { q: "صاحبك عزم الكل بمكان وبس أنت نساك بالصدفة..", o: [{t:"أتصل بي وأگله وينكم خل أجيك", s:0}, {t:"أنتظر هو يتذكر ويعتذر", s:5}, {t:"أعتبره تجاوز حدود الأدب وأبتعد", s:10}] },
+        { q: "طلبت من شخص شغلة وگلك 'بعدين' وهو كاعد ميسوي شي..", o: [{t:"أگول براحته يمكن ماله واهس", s:0}, {t:"ألح عليه لحد ما يضوج", s:5}, {t:"أگول هذا ميحب يساعدني وأشخصنها", s:10}] },
+        { q: "شخص انتقد رأيك بموضوع تحبه كدام الناس..", o: [{t:"اختلاف وجهات نظر وعادي", s:0}, {t:"أحاول أقنعه غصب إنه غلط", s:5}, {t:"آخذ الموضوع إهانة لشخصي وأزعل", s:10}] },
+        { q: "دگيت على واحد وما رد، وشفت نزل منشور وراها بدقيقة..", o: [{t:"يمكن موبايله بعيد والمنشور مجدول", s:0}, {t:"أضوج ليش ما انتبه للاتصال", s:5}, {t:"أحس ديتهرب مني وأبطل أدگ عليه", s:10}] },
+        { q: "صديقك المقرب سوه شغلة چنتوا متفقين تسووها سوة.. وحدَه.", o: [{t:"بالعافية عليه، ملحوقة", s:0}, {t:"أعاتبه عتب قوي", s:5}, {t:"أعتبرها خيانة اتفاق وما أثق بي بعد", s:10}] },
+        { q: "واحد دخلت عليه لمكان وما رحب بيك بحرارة كالعادة..", o: [{t:"يمكن تعبان أو عنده مشكلة", s:0}, {t:"أسأله: شبيك ضايج مني؟", s:5}, {t:"أگوم وأطلع، الما يقدرني لا يضيفني", s:10}] },
+        { q: "نزلت صورة وتوقعت تعليق من شخص معين وما علق..", o: [{t:"مجرد صورة، مو شي مصيري", s:0}, {t:"أراقب تفاعله وية غيري وأقارن", s:5}, {t:"أبطل أتفاعل وياه نهائياً", s:10}] }
+    ];
+
+    function startQuiz() {
+        const input = document.getElementById("userName");
+        uName = input.value.trim();
+        if (uName === "") {
+            alert("اكتب اسمك أولاً");
+            return;
+        }
+        document.getElementById("name-screen").classList.add("hidden");
+        document.getElementById("quiz-box").classList.remove("hidden");
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        const item = data[currentIdx];
+        document.getElementById("progress").innerText = `${currentIdx + 1} / 10`;
+        document.getElementById("question").innerText = item.q;
+        const box = document.getElementById("options");
+        box.innerHTML = "";
+        
+        // خلط الأجوبة
+        const shuffledOptions = [...item.o].sort(() => Math.random() - 0.5);
+        
+        shuffledOptions.forEach(opt => {
+            const btn = document.createElement("button");
+            btn.innerText = opt.t;
+            btn.onclick = () => {
+                totalScore += opt.s;
+                currentIdx++;
+                if (currentIdx < 10) {
+                    renderQuestion();
+                } else {
+                    showResult();
+                }
+            };
+            box.appendChild(btn);
+        });
+    }
+
+    function showResult() {
+        document.getElementById("quiz-box").classList.add("hidden");
+        document.getElementById("result-box").classList.remove("hidden");
+        document.getElementById("res-name").innerText = "يا هلا بـ " + uName;
+        document.getElementById("res-score").innerText = totalScore + "%";
+        
+        let cat = "", desc = "";
+        if (totalScore <= 50) {
+            cat = "مو مشخصن 😎";
+            desc = "أنت إنسان مسالم وبالك مرتاح، ما تنطي للمواقف أكبر من حجمها. استمر!";
+        } else if (totalScore <= 70) {
+            cat = "شخصون 🤨";
+            desc = "مرات تنطي للمواقف معاني مو موجودة أصلاً، وتفسر الأمور ضدك. حاول تغلس!";
+        } else {
+            cat = "أكبر مشخصن 🔥";
+            desc = "أنت واصل مرحلة تعتبر كل حركة موجهة ضدك. محتاج تريح أعصابك وتعيش حياتك ببرود.";
+        }
+        
+        document.getElementById("res-cat").innerText = cat;
+        document.getElementById("res-desc").innerText = desc;
+    }
+</script>
+
+</body>
+</html>
